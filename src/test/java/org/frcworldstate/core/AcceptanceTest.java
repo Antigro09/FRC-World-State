@@ -8,6 +8,7 @@ public final class AcceptanceTest {
         PickupSafetyTest.run();
         PickupBindingsTest.run();
         TargetSelectorTest.run();
+        ShadowDecisionCoordinatorTest.run();
         PredictionContractTest.main(new String[0]);
         System.out.println("All pure-Java acceptance suites passed (CPU synthetic; no hardware evidence).");
     }
