@@ -22,7 +22,17 @@ import org.frcworldstate.core.World;
 public final class CustomVisionAdapter {
     public static final String PROFILE = "custom-vision-schema2-2026.1";
     private static final String FRAME = "robot_relative_at_capture_wpilib_nwu";
-    private static final String METHOD = "calibrated_ray_target_height_plane";
+    public enum Ranging {
+        PLANE("calibrated_ray_target_height_plane", "first_order_configured_pixel_height_pitch_mount"),
+        STEREO("rectified_stereo_depth", "first_order_stereo_pixel_depth_pitch_mount");
+
+        private final String method;
+        private final String uncertainty;
+        Ranging(String method, String uncertainty) {
+            this.method = method;
+            this.uncertainty = uncertainty;
+        }
+    }
 
     /** Rebuild this binding after an authorized source/boot, connection, geometry or world epoch change. */
     public record Binding(SourceKey source, String profile, String activeBootId, String robotEpoch,
@@ -88,7 +98,12 @@ public final class CustomVisionAdapter {
     }
     private final Binding binding;
     private final Policy policy;
+    private final Ranging ranging;
     public CustomVisionAdapter(Binding binding, Policy policy) {
+        this(binding, policy, Ranging.PLANE);
+    }
+    public CustomVisionAdapter(Binding binding, Policy policy, Ranging ranging) {
+        this.ranging = Objects.requireNonNull(ranging);
         this.binding = Objects.requireNonNull(binding); this.policy = Objects.requireNonNull(policy);
     }
     public Binding binding() { return binding; }
@@ -176,8 +191,14 @@ public final class CustomVisionAdapter {
             for (Object raw : targets) {
                 Map<?, ?> target = object(raw, Reason.INVALID_GEOMETRY, "target object missing");
                 if (!Boolean.TRUE.equals(target.get("valid")) || !FRAME.equals(target.get("frame"))
-                        || !METHOD.equals(target.get("method")) || !Boolean.TRUE.equals(target.get("approximate")))
-                    throw new Gate(Reason.INVALID_GEOMETRY, "target is not accepted calibrated ray-plane geometry");
+                        || !ranging.method.equals(target.get("method")) || !Boolean.TRUE.equals(target.get("approximate")))
+                    throw new Gate(Reason.INVALID_GEOMETRY, "target does not match configured ranging method");
+                if (ranging == Ranging.STEREO) {
+                    for (String key : List.of("optical_depth_m", "disparity_px", "depth_std_m")) {
+                        if (number(target.get(key), Reason.INVALID_GEOMETRY, key) <= 0)
+                            throw new Gate(Reason.INVALID_GEOMETRY, "nonpositive stereo evidence");
+                    }
+                }
                 if (!Boolean.TRUE.equals(target.get("observed")) || !Boolean.FALSE.equals(target.get("predicted")))
                     throw new Gate(Reason.UNSUPPORTED_ESTIMATE, "only current observations are supported");
                 long trackId = integer(target.get("track_id"), "local track id");
@@ -192,7 +213,9 @@ public final class CustomVisionAdapter {
                 double x = number(translation.get(0), Reason.INVALID_GEOMETRY, "invalid x");
                 double y = number(translation.get(1), Reason.INVALID_GEOMETRY, "invalid y");
                 double z = number(translation.get(2), Reason.INVALID_GEOMETRY, "invalid z");
-                if (Math.abs(z - height) > policy.heightToleranceM() || Math.hypot(x, y) > policy.maxRangeM())
+                if (Math.abs(z - height) > policy.heightToleranceM()
+                        || Math.abs(z - policy.targetHeightM()) > policy.heightToleranceM()
+                        || Math.hypot(x, y) > policy.maxRangeM())
                     throw new Gate(Reason.INVALID_GEOMETRY, "translation outside configured target plane/range");
                 String label = string(target.get("label"), Reason.INVALID_QUALITY, "object class label unavailable");
                 double confidence = number(target.get("confidence"), Reason.INVALID_QUALITY, "normalized confidence unavailable");
@@ -250,7 +273,7 @@ public final class CustomVisionAdapter {
     /** Isotropic bound dominates the reported XY covariance; the configured floor is not another measurement. */
     private Geometry.Uncertainty uncertainty(Object raw) {
         Map<?, ?> value = object(raw, Reason.INVALID_UNCERTAINTY, "configured first-order uncertainty missing");
-        if (!"first_order_configured_pixel_height_pitch_mount".equals(value.get("model")))
+        if (!ranging.uncertainty.equals(value.get("model")))
             throw new Gate(Reason.INVALID_UNCERTAINTY, "unsupported uncertainty model");
         List<?> rows = list(value.get("covariance_xy_m2"), Reason.INVALID_UNCERTAINTY, "covariance missing");
         if (rows.size() != 2) throw new Gate(Reason.INVALID_UNCERTAINTY, "covariance requires 2 rows");

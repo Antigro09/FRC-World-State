@@ -162,6 +162,22 @@ public final class CustomVisionAdapterTest {
     }
 
     public static void main(String[] args) throws Exception {
+        var stereoPacket = target(synthetic(), t -> {
+            t.put("method", "rectified_stereo_depth");
+            t.put("optical_depth_m", 1.0);
+            t.put("disparity_px", 25.);
+            t.put("depth_std_m", .05);
+            t.put("uncertainty", map("model", "first_order_stereo_pixel_depth_pitch_mount",
+                    "covariance_xy_m2", List.of(List.of(.001, 0.), List.of(0., .002))));
+        });
+        var time = TimeVersion.WPILIB_2026_MICROSECONDS;
+        var stereo = new CustomVisionAdapter(binding(stereoPacket, time, 0), policy(0), Ranging.STEREO);
+        expect(Reason.ACCEPTED, stereo, stereoPacket, mapping(stereoPacket, time), NOW);
+        expect(Reason.INVALID_GEOMETRY, adapter(stereoPacket, time), stereoPacket, mapping(stereoPacket, time), NOW);
+        expect(Reason.INVALID_GEOMETRY, stereo, synthetic(), mapping(synthetic(), time), NOW);
+        var above = target(stereoPacket, t -> t.put("target_height_m", .2));
+        expect(Reason.TARGET_PLANE_MISMATCH, stereo, above, mapping(above, time), NOW);
+
         Packet p = synthetic(); var version = TimeVersion.WPILIB_2026_MICROSECONDS;
         ClockMapper.Result mapped = mapping(p, version); check(mapped.accepted(), "synthetic explicitly verified mapping");
         CustomVisionAdapter a = adapter(p, version); expect(Reason.ACCEPTED, a, p, mapped, NOW);
