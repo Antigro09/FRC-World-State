@@ -64,3 +64,5 @@ manifest; the older published CVJ baseline cannot compile that follow-up.
 
 Actual robot integration (prompt 6), deployment, motor operation and training are
 on hold. See the hardware checklist before any separately authorized hardware work.
+
+[Separate FUEL and robot motion diagnostics](docs/MOTION.md)
