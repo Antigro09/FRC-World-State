@@ -6,7 +6,7 @@ import org.frcworldstate.core.Geometry.Vec2;
 
 /** Short history of measured centers only. All timestamps refer to capture.
  * Fit the recent trajectory, then coast to rest. Abrupt impacts invalidate old fits. */
-public final class MotionFit {
+public final class MotionFit implements TrackFit {
     private static final Vec2 ZERO=new Vec2(0,0);
     private static double dot(Vec2 a,Vec2 b){return a.x()*b.x()+a.y()*b.y();}
     private final boolean rolling;

@@ -27,18 +27,19 @@ public record MotionReadout(List<Track> fuel, List<Track> robots) {
         long now=s.ego().timeUs();
         if(!s.ego().localizationValid() || s.epoch()!=engine.epoch())
             return new MotionReadout(List.of(), List.of());
-        Map<Long,MotionFit> histories=new HashMap<>();
+        Map<Long,TrackFit> histories=new HashMap<>();
         for(var t:s.tracks()){
             if(t.lifecycle()==TrackLifecycle.TENTATIVE || now-t.lastMeasurementUs()>250_000)continue;
             if(t.objectClass().equals("fuel")||t.objectClass().equals("robot"))
-                histories.put(t.id(),new MotionFit(t.objectClass().equals("fuel")));
+                histories.put(t.id(),t.objectClass().equals("fuel")?new RollingFit():new MotionFit(false));
         }
         for(var raw:engine.rawHistory()){
             var fit=histories.get(raw.trackId());
             long captured=raw.stamp().captureUs();
             if(fit==null||captured>now||now-captured>570_000)continue;
             engine.poseHistory().sample(captured).filter(EgoState::localizationValid).ifPresent(ego->
-                fit.accept(captured/1e6,ego.fieldPose().toField(raw.observation().robotRelativeM())));
+                fit.observe(captured/1e6,ego.fieldPose().toField(raw.observation().robotRelativeM()),
+                    Math.sqrt(Math.max(.000144,raw.observation().relativeUncertainty().maxVariance()))));
         }
         var balls=new ArrayList<Track>();
         var robots=new ArrayList<Track>();
