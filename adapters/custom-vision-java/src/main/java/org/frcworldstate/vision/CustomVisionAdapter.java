@@ -64,7 +64,7 @@ public final class CustomVisionAdapter {
             Geometry.time(maxCaptureAgeUs); Geometry.time(maxPublicationAgeUs);
             if (minConfidence > 1 || maxRangeM == 0 || varianceFloorM2 == 0
                     || maxReportedVarianceM2 == 0 || wireCovarianceToleranceM2 > maxReportedVarianceM2
-                    || maxTargets < 1 || maxTargets > 256)
+                    || maxTargets < 1)
                 throw new IllegalArgumentException("invalid explicit adapter bounds");
         }
     }

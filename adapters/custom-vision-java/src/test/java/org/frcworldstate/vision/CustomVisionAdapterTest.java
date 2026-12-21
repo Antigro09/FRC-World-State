@@ -162,6 +162,8 @@ public final class CustomVisionAdapterTest {
     }
 
     public static void main(String[] args) throws Exception {
+        var dense = new Policy(0, .000002, .5, 10, .04, .25, .000001, 20_000, 100_000, 100_000, 300);
+        check(dense.maxTargets() == 300, "caller can choose a larger explicit frame budget");
         var stereoPacket = target(synthetic(), t -> {
             t.put("method", "rectified_stereo_depth");
             t.put("optical_depth_m", 1.0);
