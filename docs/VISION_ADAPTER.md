@@ -49,8 +49,22 @@ to the core's robot-owned field configuration.
 Only `objects.targets` is normalized. Compact detection references, selection,
 approach hints and repeated tracker metadata are not extra measurements. The
 adapter requires current `observed:true`, `predicted:false` targets in
-`robot_relative_at_capture_wpilib_nwu`, `motion_compensated:false`, and the
-implemented `calibrated_ray_target_height_plane` method with `approximate:true`.
+`robot_relative_at_capture_wpilib_nwu`, `motion_compensated:false` and `approximate:true`.
+Choose the ranging method explicitly when constructing the adapter.
+
+| Ranging choice | Accepted method | Required evidence |
+| --- | --- | --- |
+| `PLANE` (default) | `calibrated_ray_target_height_plane` | Configured target plane |
+| `STEREO` | `rectified_stereo_depth` | Positive disparity, optical Z and depth uncertainty |
+| `OAK_ALIGNED` | `oak_aligned_depth` | Box center, positive optical Z and uncertainty, no disparity field |
+
+Use `new CustomVisionAdapter(binding, policy, Ranging.OAK_ALIGNED)` for
+[commissioned OAK-D S2 measurements](https://github.com/Antigro09/Custom-Vision/blob/main/docs/OAK-D-S2.md).
+The adapter rejects mismatched methods even if the coordinates look plausible.
+Camera-only `oak_depth` and grouped boxes cannot substitute for a target.
+Synthetic adapter and tracking tests exercise the Java boundary. Physical
+timing and calibration still need checks on the mounted camera.
+
 Its XY coordinates are already robot-relative meters with +X forward and +Y
 left. The adapter does not convert optical axes, apply another mount transform,
 apply alliance transformation, use a current robot pose or infer field geometry.

@@ -177,6 +177,22 @@ public final class CustomVisionAdapterTest {
         expect(Reason.ACCEPTED, stereo, stereoPacket, mapping(stereoPacket, time), NOW);
         expect(Reason.INVALID_GEOMETRY, adapter(stereoPacket, time), stereoPacket, mapping(stereoPacket, time), NOW);
         expect(Reason.INVALID_GEOMETRY, stereo, synthetic(), mapping(synthetic(), time), NOW);
+        var oakPacket = target(stereoPacket, t -> {
+            t.put("method", "oak_aligned_depth");
+            t.put("anchor", "bbox_center");
+            t.remove("disparity_px");
+        });
+        var oak = new CustomVisionAdapter(binding(oakPacket, time, 0), policy(0), Ranging.OAK_ALIGNED);
+        expect(Reason.ACCEPTED, oak, oakPacket, mapping(oakPacket, time), NOW);
+        expect(Reason.INVALID_GEOMETRY, stereo, oakPacket, mapping(oakPacket, time), NOW);
+        expect(Reason.INVALID_GEOMETRY, oak, stereoPacket, mapping(stereoPacket, time), NOW);
+        expect(Reason.INVALID_GEOMETRY, adapter(oakPacket, time), oakPacket, mapping(oakPacket, time), NOW);
+        for (var invalid : List.of(target(oakPacket, t -> t.put("disparity_px", 0.)),
+                target(oakPacket, t -> t.put("anchor", "bbox_bottom")),
+                target(oakPacket, t -> t.remove("optical_depth_m")),
+                target(oakPacket, t -> t.put("depth_std_m", 0.)))) {
+            expect(Reason.INVALID_GEOMETRY, oak, invalid, mapping(invalid, time), NOW);
+        }
         var above = target(stereoPacket, t -> t.put("target_height_m", .2));
         expect(Reason.TARGET_PLANE_MISMATCH, stereo, above, mapping(above, time), NOW);
 

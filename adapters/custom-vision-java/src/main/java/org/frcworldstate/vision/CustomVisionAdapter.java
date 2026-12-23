@@ -24,7 +24,8 @@ public final class CustomVisionAdapter {
     private static final String FRAME = "robot_relative_at_capture_wpilib_nwu";
     public enum Ranging {
         PLANE("calibrated_ray_target_height_plane", "first_order_configured_pixel_height_pitch_mount"),
-        STEREO("rectified_stereo_depth", "first_order_stereo_pixel_depth_pitch_mount");
+        STEREO("rectified_stereo_depth", "first_order_stereo_pixel_depth_pitch_mount"),
+        OAK_ALIGNED("oak_aligned_depth", "first_order_stereo_pixel_depth_pitch_mount");
 
         private final String method;
         private final String uncertainty;
@@ -193,11 +194,16 @@ public final class CustomVisionAdapter {
                 if (!Boolean.TRUE.equals(target.get("valid")) || !FRAME.equals(target.get("frame"))
                         || !ranging.method.equals(target.get("method")) || !Boolean.TRUE.equals(target.get("approximate")))
                     throw new Gate(Reason.INVALID_GEOMETRY, "target does not match configured ranging method");
-                if (ranging == Ranging.STEREO) {
-                    for (String key : List.of("optical_depth_m", "disparity_px", "depth_std_m")) {
-                        if (number(target.get(key), Reason.INVALID_GEOMETRY, key) <= 0)
-                            throw new Gate(Reason.INVALID_GEOMETRY, "nonpositive stereo evidence");
-                    }
+                if (ranging == Ranging.STEREO || ranging == Ranging.OAK_ALIGNED) {
+                    if (number(target.get("optical_depth_m"), Reason.INVALID_GEOMETRY, "optical_depth_m") <= 0
+                            || number(target.get("depth_std_m"), Reason.INVALID_GEOMETRY, "depth_std_m") <= 0)
+                        throw new Gate(Reason.INVALID_GEOMETRY, "nonpositive depth or uncertainty");
+                    if (ranging == Ranging.STEREO
+                            && number(target.get("disparity_px"), Reason.INVALID_GEOMETRY, "disparity_px") <= 0)
+                        throw new Gate(Reason.INVALID_GEOMETRY, "nonpositive raw stereo disparity");
+                    if (ranging == Ranging.OAK_ALIGNED && (target.containsKey("disparity_px")
+                            || !"bbox_center".equals(target.get("anchor"))))
+                        throw new Gate(Reason.INVALID_GEOMETRY, "expected aligned center depth without disparity");
                 }
                 if (!Boolean.TRUE.equals(target.get("observed")) || !Boolean.FALSE.equals(target.get("predicted")))
                     throw new Gate(Reason.UNSUPPORTED_ESTIMATE, "only current observations are supported");
