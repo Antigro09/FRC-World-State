@@ -151,3 +151,11 @@ A truncated ring needs an external initial checkpoint/full capture; it cannot
 reconstruct omitted inputs. `FakeIoReplay` demonstrates exact complete-log replay
 including correction/reset, and identical pickup decisions with absent and actual
 gate-rejected optional predictions. Its facts and margins are synthetic.
+
+## Planner contract version 2
+
+`MotionPlanner` and its types stand beside `PlannerBackend`; no version 1 source changed. The dependency
+direction is the same: planners implement it, policies call it, and core knows neither. `PlanValidationV2`
+and `PlanRenewal` run off the control loop. `MotionSafety` runs in it, creates no objects and only advises:
+`SafetySupervisor` keeps the final word until `MotionSafety` is qualified on a robot. A scene takes its opponents
+from `StaleTracks` or from `ObstacleEnvelopeBuilder`, never both. See [PLANNER_CONTRACT_V2.md](PLANNER_CONTRACT_V2.md).

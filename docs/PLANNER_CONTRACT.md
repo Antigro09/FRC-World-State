@@ -1,5 +1,8 @@
 # Planner contract `frc-planner/1`
 
+Version 2, with timed trajectories and moving obstacles, stands beside this one:
+[PLANNER_CONTRACT_V2.md](PLANNER_CONTRACT_V2.md). Version 1 stays as described here.
+
 Owner: FRC-World-State. API: `org.frcworldstate.core.PlannerBackend` plus nested
 `Geometry`/`World` types. PlannerBackend.java SHA-256:
 `5f6c6e709516c522c2bfc765e8d7a241c274cb4ac1d2e1d03e5d0599980665aa`.

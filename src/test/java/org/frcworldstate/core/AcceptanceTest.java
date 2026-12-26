@@ -11,6 +11,13 @@ public final class AcceptanceTest {
         TargetSelectorTest.run();
         ShadowDecisionCoordinatorTest.run();
         PredictionContractTest.main(new String[0]);
+        // Planner contract version 2
+        MotionContractTest.run();
+        SweepTest.run();
+        PlanValidationV2Test.run();
+        MotionSafetyTest.run();
+        StaleTracksTest.run();
+        TrajectoryIntentTest.run();
         System.out.println("All pure-Java acceptance suites passed (CPU synthetic; no hardware evidence).");
     }
 }

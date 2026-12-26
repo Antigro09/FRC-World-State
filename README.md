@@ -54,6 +54,7 @@ manifest; the older published CVJ baseline cannot compile that follow-up.
 
 - [Architecture and reset/tracking decisions](docs/ARCHITECTURE.md)
 - [Planner contract handoff](docs/PLANNER_CONTRACT.md)
+- [Planner contract version 2: timed trajectories, forecasts, motion safety](docs/PLANNER_CONTRACT_V2.md)
 - [Prediction contract, JSON schemas and golden vectors](docs/PREDICTION_CONTRACT.md)
 - [Optional vision admission/geometry adapter](docs/VISION_ADAPTER.md)
 - [Controller API wiring and persistent-object selection](docs/USABILITY.md)
